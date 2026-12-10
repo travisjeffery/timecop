@@ -6,6 +6,7 @@
 - Calculate travel_offset to align with the precision of argument to Timecop.travel ([#447](https://github.com/travisjeffery/timecop/pull/447))
 - Retain nanosecond precision under Timecop.scale ([#450](https://github.com/travisjeffery/timecop/pull/450))
 - Return Integer from mocked Process.clock_gettime(CLOCK_MONOTONIC) for the integer units, matching the unmocked clock ([#449](https://github.com/travisjeffery/timecop/pull/449))
+- Fix `Date.parse` / `DateTime.parse` raising `ArgumentError` when passed a `start` argument, and honor `start` and `limit:` while time is mocked ([#454](https://github.com/travisjeffery/timecop/pull/454))
 
 ## v0.9.11
 

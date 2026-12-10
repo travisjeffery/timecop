@@ -97,12 +97,14 @@ class Date #:nodoc:
 
     alias_method :strptime, :strptime_with_mock_date
 
-    def parse_with_mock_date(*args)
-      parsed_date = parse_without_mock_date(*args)
+    def parse_with_mock_date(*args, **kwargs)
+      parsed_date = kwargs.empty? ? parse_without_mock_date(*args) : parse_without_mock_date(*args, **kwargs)
       return parsed_date unless mocked_time_stack_item
-      date_hash = Date._parse(*args)
+      # Date._parse only accepts (string, comp, limit:); the optional `start` is not one of its arguments.
+      date_hash = kwargs.empty? ? Date._parse(*args.first(2)) : Date._parse(*args.first(2), **kwargs)
+      start = args[2] || Date::ITALY
 
-      case
+      result = case
       when date_hash[:year] && date_hash[:mon]
         parsed_date
       when date_hash[:mon] && date_hash[:mday]
@@ -114,6 +116,7 @@ class Date #:nodoc:
       else
         parsed_date + mocked_time_stack_item.travel_offset_days
       end
+      result.new_start(start)
     end
 
     alias_method :parse_without_mock_date, :parse
@@ -146,12 +149,14 @@ class DateTime #:nodoc:
 
     alias_method :now, :now_with_mock_time
 
-    def parse_with_mock_date(*args)
-      parsed_date = parse_without_mock_date(*args)
+    def parse_with_mock_date(*args, **kwargs)
+      parsed_date = kwargs.empty? ? parse_without_mock_date(*args) : parse_without_mock_date(*args, **kwargs)
       return parsed_date unless mocked_time_stack_item
-      date_hash = DateTime._parse(*args)
+      # DateTime._parse only accepts (string, comp, limit:); the optional `start` is not one of its arguments.
+      date_hash = kwargs.empty? ? DateTime._parse(*args.first(2)) : DateTime._parse(*args.first(2), **kwargs)
+      start = args[2] || Date::ITALY
 
-      case
+      result = case
       when date_hash[:year] && date_hash[:mon]
         parsed_date
       when date_hash[:mon] && date_hash[:mday]
@@ -174,6 +179,7 @@ class DateTime #:nodoc:
       else
         parsed_date + mocked_time_stack_item.travel_offset_days
       end
+      result.new_start(start)
     end
 
     alias_method :parse_without_mock_date, :parse

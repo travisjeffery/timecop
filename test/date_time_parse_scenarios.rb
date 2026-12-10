@@ -97,4 +97,23 @@ module DateTimeParseScenarios
   def test_datetime_parse_nil_raises_type_error
     assert_raises(TypeError) { DateTime.parse(nil) }
   end
+
+  def test_date_time_parse_with_start_argument
+    parsed = DateTime.parse("2010-09-10T10:00:00", true, Date::GREGORIAN)
+    assert_equal DateTime.new(2010, 9, 10, 10), parsed
+    assert_equal Date::GREGORIAN, parsed.start
+  end
+
+  def test_date_time_parse_partial_dates_apply_start_argument
+    ['10', 'October 10', 'Saturday', 'Saturday 13:00', '13:00', '13:00:05'].each do |str|
+      assert_equal Date::GREGORIAN, DateTime.parse(str, true, Date::GREGORIAN).start, str
+      assert_equal Date::ITALY, DateTime.parse(str).start, str
+    end
+  end
+
+  def test_date_time_parse_with_limit_keyword
+    skip_unless_date_parse_limit_supported
+    assert_equal DateTime.new(2008, 9, 10), DateTime.parse('10', limit: 10)
+    assert_raises(ArgumentError) { DateTime.parse('10' * 20, limit: 5) }
+  end
 end
