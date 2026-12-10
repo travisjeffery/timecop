@@ -15,3 +15,4 @@ end
 
 gem 'rdoc'
 gem 'concurrent-ruby', '< 1.3.5' if Gem::Version.new(RUBY_VERSION) < Gem::Version.new('2.7')
+gem 'psych', '< 4.0.0' if Gem::Version.new(RUBY_VERSION) < Gem::Version.new('2.6')
