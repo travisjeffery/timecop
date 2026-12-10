@@ -71,4 +71,22 @@ module DateParseScenarios
   def test_date_parse_non_string_raises_expected_error
     assert_raises(TypeError) { Date.parse(Object.new) }
   end
+
+  def test_date_parse_with_start_argument
+    assert_equal Date.new(2010, 9, 10), Date.parse("2010-09-10", true, Date::GREGORIAN)
+    assert_equal Date::GREGORIAN, Date.parse("2010-09-10", true, Date::GREGORIAN).start
+  end
+
+  def test_date_parse_partial_dates_apply_start_argument
+    ['10', 'October 10', 'Saturday', 'DEC 2012'].each do |str|
+      assert_equal Date::GREGORIAN, Date.parse(str, true, Date::GREGORIAN).start, str
+      assert_equal Date::ITALY, Date.parse(str).start, str
+    end
+  end
+
+  def test_date_parse_with_limit_keyword
+    skip_unless_date_parse_limit_supported
+    assert_equal Date.new(2008, 9, 10), Date.parse('10', limit: 10)
+    assert_raises(ArgumentError) { Date.parse('10' * 20, limit: 5) }
+  end
 end

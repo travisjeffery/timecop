@@ -8,6 +8,15 @@ require 'mocha/minitest'
 
 class Minitest::Test
   private
+    # Date.parse / DateTime.parse only accept the `limit:` keyword on newer Rubies
+    def skip_unless_date_parse_limit_supported
+      Date._parse('1' * 20, limit: 5)
+    rescue ArgumentError
+      # supported: the over-limit string was rejected
+    else
+      skip 'Date.parse does not support the limit: keyword on this Ruby'
+    end
+
     # Tests to see that two times are within the given distance,
     # in seconds, from each other.
     def times_effectively_equal(time1, time2, seconds_interval = 1)
