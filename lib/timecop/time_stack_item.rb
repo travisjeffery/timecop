@@ -98,12 +98,8 @@ class Timecop
     end
 
     def datetime(datetime_klass = DateTime)
-      if Float.method_defined?(:to_r)
-        fractions_of_a_second = time.to_f % 1
-        datetime_klass.new(year, month, day, hour, min, (fractions_of_a_second + sec), utc_offset_to_rational(utc_offset))
-      else
-        datetime_klass.new(year, month, day, hour, min, sec, utc_offset_to_rational(utc_offset))
-      end
+      now = time
+      datetime_klass.new(now.year, now.month, now.day, now.hour, now.min, now.sec + now.subsec, utc_offset_to_rational(now.utc_offset))
     end
 
     private
@@ -131,7 +127,7 @@ class Timecop
       if arg.is_a?(Time)
         arg
       elsif Object.const_defined?(:DateTime) && arg.is_a?(DateTime)
-        time_klass.at(arg.to_time.to_f).getlocal
+        time_klass.at(arg.to_time.to_r).getlocal
       elsif Object.const_defined?(:Date) && arg.is_a?(Date)
         time_klass.local(arg.year, arg.month, arg.day, 0, 0, 0)
       elsif args.empty? && offset?(arg)
