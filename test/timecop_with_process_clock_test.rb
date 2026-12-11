@@ -94,6 +94,13 @@ class TestTimecopWithProcessClock < Minitest::Test
     end
   end
 
+  def test_process_clock_gettime_unit_unknown_to_timecop
+    Timecop.freeze do
+      Process.stubs(:clock_gettime_without_mock).returns(1)
+      assert_raises(ArgumentError) { Process.clock_gettime(Process::CLOCK_REALTIME, :picosecond) }
+    end
+  end
+
   def test_process_clock_gettime_monotonic_nested
     Timecop.freeze do
       parent = monotonic

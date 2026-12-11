@@ -221,7 +221,7 @@ module Process #:nodoc:
                 when :nanosecond
                   1
                 else
-                  return clock_gettime_without_mock(clock_id, unit)
+                  raise ArgumentError, "unexpected unit: #{unit}"
                 end
 
       (mock_time / divisor)
