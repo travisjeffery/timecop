@@ -563,6 +563,97 @@ class TestTimecop < Minitest::Test
     end
   end
 
+  def test_time_now_and_new_with_in
+    skip "Time.now with in: keyword requires Ruby 2.7+" if RUBY_VERSION < "2.7"
+    timezone = Object.new
+    def timezone.utc_to_local(time) time + 5400 end
+    def timezone.local_to_utc(time) time - 5400 end
+
+    time = Time.new(2011, 1, 2, 3, 4, 5, "-05:00")
+    { freeze: [time], travel: [time], scale: [2, time] }.each do |mock_type, args|
+      Timecop.public_send(mock_type, *args) do
+        ["UTC", "Z", "+09:00", 3600, timezone].each do |zone|
+          expected = Time.at(time, in: zone)
+          times = [Time.now(in: zone)]
+          times << Time.new(in: zone) if RUBY_VERSION >= "3.1"
+
+          times.each do |actual|
+            assert_times_effectively_equal expected, actual, 1, "#{mock_type} in: #{zone}"
+            assert_equal [expected.utc_offset, expected.utc?, expected.zone], [actual.utc_offset, actual.utc?, actual.zone]
+          end
+        end
+      end
+    end
+  end
+
+  def test_time_now_with_in_nil
+    skip "Time.now with in: keyword requires Ruby 2.7+" if RUBY_VERSION < "2.7"
+    Timecop.freeze(Time.new(2011, 1, 2, 3, 4, 5, "-05:00")) do
+      begin
+        Time.now_without_mock_time(in: nil)
+      rescue TypeError # Ruby 2.7 rejects nil
+        assert_raises(TypeError) { Time.now(in: nil) }
+      else
+        assert_equal Time.now, Time.now(in: nil)
+        assert_equal Time.now.utc_offset, Time.now(in: nil).utc_offset
+      end
+    end
+  end
+
+  def test_time_now_with_in_leaves_frozen_time_unchanged
+    skip "Time.now with in: keyword requires Ruby 2.7+" if RUBY_VERSION < "2.7"
+    time = Time.new(2011, 1, 2, 3, 4, 5, "-05:00")
+    Timecop.freeze(time) do
+      assert_equal time, Time.now(in: "+09:00")
+      assert_equal [-18000, -18000], [time.utc_offset, Time.now.utc_offset]
+    end
+  end
+
+  def test_time_now_with_in_on_subclass
+    skip "Time.now with in: keyword requires Ruby 2.7+" if RUBY_VERSION < "2.7"
+    klass = Class.new(Time)
+    Timecop.freeze(2011, 1, 2) do
+      assert_instance_of klass, klass.now(in: "+09:00")
+    end
+  end
+
+  def test_time_now_with_in_when_not_mocked
+    skip "Time.now with in: keyword requires Ruby 2.7+" if RUBY_VERSION < "2.7"
+    time = Time.now(in: "+09:00")
+    assert_equal 32400, time.utc_offset
+    assert_times_effectively_equal Time.now, time
+  end
+
+  def test_time_now_with_in_raises_on_rubies_without_it
+    skip "Time.now supports the in: keyword" if RUBY_VERSION >= "2.7"
+    assert_raises(ArgumentError) { Time.now(in: "+09:00") }
+    Timecop.freeze(2011, 1, 2) do
+      assert_raises(ArgumentError) { Time.now(in: "+09:00") }
+    end
+  end
+
+  def test_time_now_with_invalid_arguments
+    [nil, Time.local(2011, 1, 2)].each do |time|
+      Timecop.freeze(time) if time
+      assert_raises(ArgumentError) { Time.now(1) }
+      assert_raises(ArgumentError) { Time.now(in: "bogus") }
+    end
+  end
+
+  def test_date_today_and_datetime_now_with_start
+    [nil, Time.local(2011, 1, 2, 3, 4, 5)].each do |time|
+      Timecop.freeze(time) if time
+      [Date.method(:today), DateTime.method(:now)].each do |now|
+        actual = now.call(Date::GREGORIAN)
+        assert_equal Date::GREGORIAN, actual.start
+        assert_equal now.call.to_date, actual.to_date
+        assert_equal Date::ITALY, now.call.start
+
+        assert_raises(ArgumentError) { now.call(Date::GREGORIAN, 1) }
+      end
+    end
+  end
+
   def test_not_callable_send_travel
     assert_raises NoMethodError do
       Timecop.send_travel(:travel, Time.now - 100)
