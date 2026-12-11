@@ -76,6 +76,24 @@ class TestTimecopWithProcessClock < Minitest::Test
     end
   end
 
+  def test_process_clock_gettime_nil_unit
+    Timecop.freeze do
+      assert_equal(monotonic, Process.clock_gettime(Process::CLOCK_MONOTONIC, nil))
+      assert_equal(realtime, Process.clock_gettime(Process::CLOCK_REALTIME, nil))
+    end
+  end
+
+  def test_process_clock_gettime_invalid_unit
+    [Process::CLOCK_MONOTONIC, Process::CLOCK_REALTIME].each do |clock_id|
+      native = assert_raises(ArgumentError) { Process.clock_gettime(clock_id, :bogus) }
+
+      Timecop.freeze do
+        mocked = assert_raises(ArgumentError) { Process.clock_gettime(clock_id, :bogus) }
+        assert_equal(native.message, mocked.message)
+      end
+    end
+  end
+
   def test_process_clock_gettime_monotonic_nested
     Timecop.freeze do
       parent = monotonic

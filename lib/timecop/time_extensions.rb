@@ -206,7 +206,7 @@ module Process #:nodoc:
       return clock_gettime_without_mock(clock_id, unit) unless Timecop.mock_process_clock? && mock_time
 
       divisor = case unit
-                when :float_second
+                when :float_second, nil
                   1_000_000_000.0
                 when :second
                   1_000_000_000
@@ -220,6 +220,8 @@ module Process #:nodoc:
                   1000
                 when :nanosecond
                   1
+                else
+                  return clock_gettime_without_mock(clock_id, unit)
                 end
 
       (mock_time / divisor)

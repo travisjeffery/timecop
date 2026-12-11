@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Accept Rational offsets in Timecop.freeze, travel, and scale ([#452](https://github.com/travisjeffery/timecop/pull/452))
+- Treat a `nil` unit as `:float_second` in mocked `Process.clock_gettime`, and raise `ArgumentError` for an invalid one, matching the unmocked clock ([#459](https://github.com/travisjeffery/timecop/pull/459))
 
 ## v0.9.12
 
