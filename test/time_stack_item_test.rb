@@ -327,4 +327,38 @@ class TestTimeStackItem < Minitest::Test
 
     assert_equal t.nsec + 5, stack_item.time.nsec
   end
+
+  def test_datetime_retains_nanosecond_precision
+    Time.stubs(:now_without_mock_time).returns(Time.at(1_500_000_000))
+    [1_764_000_000_123_456_789, -1_764_000_000_123_456_789].each do |nanoseconds|
+      t = Time.at(Rational(nanoseconds, 1_000_000_000))
+      [[:freeze, t], [:travel, t], [:scale, 4, t]].each do |args|
+        datetime = Timecop::TimeStackItem.new(*args).datetime
+        assert_equal t.to_r, datetime.to_time.to_r, args.inspect
+        assert_equal t.to_datetime.offset, datetime.offset, args.inspect
+      end
+    end
+  end
+
+  def test_new_with_datetime_retains_nanosecond_precision
+    [nil, "Tokyo"].each do |zone|
+      Time.zone = zone
+      [1_764_000_000_123_456_789, -1_764_000_000_123_456_789].each do |nanoseconds|
+        t = Time.at(Rational(nanoseconds, 1_000_000_000))
+        stack_item = Timecop::TimeStackItem.new(:freeze, t.to_datetime)
+        assert_equal t, stack_item.time, "Time.zone = #{zone.inspect}"
+      end
+    end
+  end
+
+  def test_datetime_reads_a_moving_clock_once
+    now = Time.at(1_500_000_000)
+    Time.stubs(:now_without_mock_time).returns(now)
+    t = Time.at(1_764_000_000)
+    stack_item = Timecop::TimeStackItem.new(:travel, t)
+
+    Time.stubs(:now_without_mock_time).returns(now + Rational(3, 4), now + 1)
+
+    assert_equal((t + Rational(3, 4)).to_datetime, stack_item.datetime)
+  end
 end
