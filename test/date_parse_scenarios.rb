@@ -64,6 +64,43 @@ module DateParseScenarios
     assert_equal Date.parse("2012-12-01"), Date.parse('DEC 2012')
   end
 
+  def test_date_parse_complete_dates_ignore_mocked_date
+    {
+      '2020-W10-3'   => Date.new(2020, 3, 4),
+      'Wed 2020-W10' => Date.new(2020, 3, 4),
+      '2020-123'     => Date.new(2020, 5, 2),
+      "'20"          => Date.new(2020, 1, 1)
+    }.each do |str, expected|
+      assert_equal expected, Date.parse(str), str
+    end
+  end
+
+  def test_date_parse_partial_dates_fill_from_mocked_date
+    {
+      'October'     => Date.new(2008, 10, 1),
+      'Sat October' => Date.new(2008, 10, 1),
+      '123'         => Date.new(2008, 5, 2),
+      '-w-3'        => Date.new(2008, 9, 3)
+    }.each do |str, expected|
+      assert_equal expected, Date.parse(str), str
+    end
+  end
+
+  def test_date_parse_iso_week_without_year_fills_from_mocked_date
+    begin
+      Date.parse_without_mock_date('-W10-3')
+    rescue ArgumentError
+      skip 'Date.parse does not support ISO weeks without a year on this Ruby' # JRuby 9.4
+    end
+
+    assert_equal Date.new(2008, 3, 3), Date.parse('W10')
+    assert_equal Date.new(2008, 3, 5), Date.parse('-W10-3')
+  end
+
+  def test_date_parse_time_only_raises_argument_error
+    assert_raises(ArgumentError) { Date.parse('14:30') }
+  end
+
   def test_date_parse_nil_raises_type_error
     assert_raises(TypeError) { Date.parse(nil) }
   end

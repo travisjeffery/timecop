@@ -90,6 +90,40 @@ module DateTimeParseScenarios
     assert_equal DateTime.parse("2008-09-06T13:00:00"), DateTime.parse('Saturday 13:00')
   end
 
+  def test_date_time_parse_complete_dates_ignore_mocked_date
+    {
+      '2020-W10-3 14:30' => DateTime.new(2020, 3, 4, 14, 30),
+      '2020-123 14:30'   => DateTime.new(2020, 5, 2, 14, 30),
+      "'20 14:30"        => DateTime.new(2020, 1, 1, 14, 30)
+    }.each do |str, expected|
+      assert_equal expected, DateTime.parse(str), str
+    end
+  end
+
+  def test_date_time_parse_partial_dates_keep_parsed_time
+    dates = {
+      ''         => [2008, 9, 1],
+      'Oct 12 '  => [2008, 10, 12],
+      '12th '    => [2008, 9, 12],
+      'October ' => [2008, 10, 1]
+    }
+    times = {
+      '3pm'            => [15],
+      '14:30'          => [14, 30],
+      '14:30:15.25'    => [14, 30, Rational(61, 4)],
+      '14:30:00+09:00' => [14, 30, 0, '+09:00'],
+      '14:30:60'       => [14, 30, 59], # DateTime has no leap seconds
+      '24:00'          => [24]
+    }
+
+    dates.to_a.product(times.to_a).each do |(date, ymd), (time, hms)|
+      expected = DateTime.new(*ymd, *hms)
+      parsed = DateTime.parse(date + time)
+      assert_equal expected, parsed, date + time
+      assert_equal expected.offset, parsed.offset, date + time
+    end
+  end
+
   def test_date_time_parse_non_string_raises_expected_error
     assert_raises(TypeError) { DateTime.parse(Object.new) }
   end

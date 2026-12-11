@@ -104,19 +104,9 @@ class Date #:nodoc:
       date_hash = kwargs.empty? ? Date._parse(*args.first(2)) : Date._parse(*args.first(2), **kwargs)
       start = args[2] || Date::ITALY
 
-      result = case
-      when date_hash[:year] && date_hash[:mon]
-        parsed_date
-      when date_hash[:mon] && date_hash[:mday]
-        Date.new(mocked_time_stack_item.year, date_hash[:mon], date_hash[:mday])
-      when date_hash[:mday]
-        Date.new(mocked_time_stack_item.year, mocked_time_stack_item.month, date_hash[:mday])
-      when date_hash[:wday]
-        closest_wday(date_hash[:wday])
-      else
-        parsed_date + mocked_time_stack_item.travel_offset_days
-      end
-      result.new_start(start)
+      return parsed_date if date_hash[:year] || date_hash[:cwyear]
+
+      fill_from_mock_date(date_hash).new_start(start)
     end
 
     alias_method :parse_without_mock_date, :parse
@@ -124,6 +114,25 @@ class Date #:nodoc:
 
     def mocked_time_stack_item
       Timecop.top_stack_item
+    end
+
+    # Mirrors how the native parse completes a string that names no year, but from the mocked date
+    def fill_from_mock_date(date_hash)
+      today = Date.today
+
+      if date_hash[:mday]
+        Date.new(today.year, date_hash[:mon] || today.month, date_hash[:mday])
+      elsif date_hash[:mon]
+        Date.new(today.year, date_hash[:mon], 1)
+      elsif date_hash[:yday]
+        Date.ordinal(today.year, date_hash[:yday])
+      elsif date_hash[:cweek] || date_hash[:cwday]
+        Date.commercial(today.cwyear, date_hash[:cweek] || today.cweek, date_hash[:cwday] || 1)
+      elsif date_hash[:wday]
+        closest_wday(date_hash[:wday])
+      else
+        today
+      end
     end
 
     def closest_wday(wday)
@@ -156,30 +165,14 @@ class DateTime #:nodoc:
       date_hash = kwargs.empty? ? DateTime._parse(*args.first(2)) : DateTime._parse(*args.first(2), **kwargs)
       start = args[2] || Date::ITALY
 
-      result = case
-      when date_hash[:year] && date_hash[:mon]
-        parsed_date
-      when date_hash[:mon] && date_hash[:mday]
-        DateTime.new(mocked_time_stack_item.year, date_hash[:mon], date_hash[:mday])
-      when date_hash[:mday]
-        DateTime.new(mocked_time_stack_item.year, mocked_time_stack_item.month, date_hash[:mday])
-      when date_hash[:wday] && date_hash[:hour] && date_hash[:min]
-        closest_date = Date.closest_wday(date_hash[:wday]).to_datetime
+      return parsed_date if date_hash[:year] || date_hash[:cwyear]
 
-        DateTime.new(
-          closest_date.year, closest_date.month, closest_date.day,
-          date_hash[:hour], date_hash[:min]
-        )
-      when date_hash[:wday]
-        Date.closest_wday(date_hash[:wday]).to_datetime
-      when date_hash[:hour] && date_hash[:min] && date_hash[:sec]
-        DateTime.new(mocked_time_stack_item.year, mocked_time_stack_item.month, mocked_time_stack_item.day, date_hash[:hour], date_hash[:min], date_hash[:sec])
-      when date_hash[:hour] && date_hash[:min]
-        DateTime.new(mocked_time_stack_item.year, mocked_time_stack_item.month, mocked_time_stack_item.day, date_hash[:hour], date_hash[:min], 0)
-      else
-        parsed_date + mocked_time_stack_item.travel_offset_days
-      end
-      result.new_start(start)
+      date = Date.fill_from_mock_date(date_hash)
+      DateTime.new(
+        date.year, date.month, date.day,
+        date_hash[:hour] || 0, # parsed_date.hour has already rolled 24:00 over to the next day
+        parsed_date.min, parsed_date.sec + parsed_date.sec_fraction, parsed_date.offset
+      ).new_start(start)
     end
 
     alias_method :parse_without_mock_date, :parse
