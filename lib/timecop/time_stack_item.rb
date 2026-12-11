@@ -47,10 +47,6 @@ class Timecop
       @travel_offset unless mock_type == :freeze
     end
 
-    def travel_offset_days
-      (@travel_offset / 60 / 60 / 24).round
-    end
-
     def scaling_factor
       @scaling_factor
     end
