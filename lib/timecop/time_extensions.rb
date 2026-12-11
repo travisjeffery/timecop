@@ -50,8 +50,8 @@ class Date #:nodoc:
 
     alias_method :today_without_mock_date, :today
 
-    def today_with_mock_date
-      mock_date || today_without_mock_date
+    def today_with_mock_date(start = Date::ITALY)
+      mock_date&.new_start(start) || today_without_mock_date(start)
     end
 
     alias_method :today, :today_with_mock_date
@@ -151,8 +151,8 @@ class DateTime #:nodoc:
       mocked_time_stack_item.nil? ? nil : mocked_time_stack_item.datetime(self)
     end
 
-    def now_with_mock_time
-      mock_time || now_without_mock_time
+    def now_with_mock_time(start = Date::ITALY)
+      mock_time&.new_start(start) || now_without_mock_time(start)
     end
 
     alias_method :now_without_mock_time, :now

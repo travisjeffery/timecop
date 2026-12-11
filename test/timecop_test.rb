@@ -640,6 +640,20 @@ class TestTimecop < Minitest::Test
     end
   end
 
+  def test_date_today_and_datetime_now_with_start
+    [nil, Time.local(2011, 1, 2, 3, 4, 5)].each do |time|
+      Timecop.freeze(time) if time
+      [Date.method(:today), DateTime.method(:now)].each do |now|
+        actual = now.call(Date::GREGORIAN)
+        assert_equal Date::GREGORIAN, actual.start
+        assert_equal now.call.to_date, actual.to_date
+        assert_equal Date::ITALY, now.call.start
+
+        assert_raises(ArgumentError) { now.call(Date::GREGORIAN, 1) }
+      end
+    end
+  end
+
   def test_not_callable_send_travel
     assert_raises NoMethodError do
       Timecop.send_travel(:travel, Time.now - 100)
