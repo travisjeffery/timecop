@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept Rational offsets in Timecop.freeze, travel, and scale ([#452](https://github.com/travisjeffery/timecop/pull/452))
+
 ## v0.9.12
 
 - Fix `Date.strptime` with ISO 8601 week dates (`%G`/`%V`) ([#445](https://github.com/travisjeffery/timecop/issues/445))
