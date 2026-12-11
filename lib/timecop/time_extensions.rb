@@ -3,15 +3,22 @@ require 'date'
 
 class Time #:nodoc:
   class << self
-    def mock_time
+    def mock_time(zone = nil)
       mocked_time_stack_item = Timecop.top_stack_item
-      mocked_time_stack_item.nil? ? nil : mocked_time_stack_item.time(self)
+      return if mocked_time_stack_item.nil?
+
+      time = mocked_time_stack_item.time(self)
+      zone ? at(time, in: zone) : time
     end
 
     alias_method :now_without_mock_time, :now
 
-    def now_with_mock_time
-      mock_time || now_without_mock_time
+    def now_with_mock_time(**kwargs)
+      return mock_time || now_without_mock_time if kwargs.empty?
+
+      # Called even when mocked, so that invalid or unsupported keywords raise as they do natively
+      now = now_without_mock_time(**kwargs)
+      mock_time(kwargs[:in]) || now
     end
 
     alias_method :now, :now_with_mock_time
@@ -22,7 +29,10 @@ class Time #:nodoc:
       if args.empty? && kwargs.empty?
         now
       elsif kwargs.any?
-        new_without_mock_time(*args, **kwargs)
+        time = new_without_mock_time(*args, **kwargs)
+        # Ruby 3.1 implements Time.now as new(in: nil), so a nil zone must reach the real clock
+        mocked = mock_time(kwargs[:in]) if args.empty? && kwargs[:in]
+        mocked || time
       else
         new_without_mock_time(*args)
       end
