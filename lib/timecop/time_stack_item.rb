@@ -108,10 +108,6 @@ class Timecop
 
     private
 
-    def rational_to_utc_offset(rational)
-      ((24.0 / rational.denominator) * rational.numerator) * (60 * 60)
-    end
-
     def utc_offset_to_rational(utc_offset)
       Rational(utc_offset, 24 * 60 * 60)
     end
@@ -156,10 +152,6 @@ class Timecop
 
     def compute_travel_offset
       time.to_r - Time.now_without_mock_time.to_r
-    end
-
-    def times_are_equal_within_epsilon t1, t2, epsilon_in_seconds
-      (t1 - t2).abs < epsilon_in_seconds
     end
 
     def time_klass
