@@ -14,6 +14,20 @@ module DateStrptimeScenarios
     assert_equal Date.strptime('1999-04', '%Y-%m'), Date.new(1999, 4, 1)
   end
 
+  def test_date_strptime_with_year_and_day_without_month
+    assert_equal Date.new(1999, 1, 17), Date.strptime('17 1999', '%d %Y')
+  end
+
+  def test_date_strptime_with_month_and_day_of_week
+    assert_equal Date.new(1999, 6, 1), Date.strptime('Monday June 1999', '%A %B %Y')
+    assert_equal Date.new(1984, 6, 1), Date.strptime('Mon Jun', '%a %b')
+  end
+
+  def test_date_strptime_leap_day_without_year
+    assert_equal Date.new(1984, 2, 29), Date.strptime('02/29', '%m/%d')
+    assert_equal Date.new(1984, 2, 29), Date.strptime('29', '%d')
+  end
+
   def test_date_strptime_day_of_year_without_year
     assert_equal Date.strptime("153", '%j'), Date.new(1984, 6, 1)
   end
@@ -79,6 +93,10 @@ module DateStrptimeScenarios
 
   def test_date_strptime_with_iso_week_one_starting_in_previous_year
     assert_equal Date.strptime('2020-01', '%G-%V'), Date.new(2019, 12, 30)
+  end
+
+  def test_date_strptime_with_just_iso_week_based_year
+    assert_equal Date.new(1999, 1, 4), Date.strptime('1999', '%G')
   end
 
   def test_date_strptime_with_iso_week_53
