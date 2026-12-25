@@ -49,50 +49,29 @@ class Date #:nodoc:
     alias_method :strptime_without_mock_date, :strptime
 
     def strptime_with_mock_date(str = '-4712-01-01', fmt = '%F', start = Date::ITALY)
-      #If date is not valid the following line raises
-      Date.strptime_without_mock_date(str, fmt, start)
+      return strptime_without_mock_date(str, fmt, start) unless mocked_time_stack_item
 
-      d = Date._strptime(str, fmt)
-      now = Time.now.to_date
+      date_hash = Date._strptime(str, fmt) || {}
+      today = mock_date
+      kind = strptime_kind(date_hash)
+      return (today + (date_hash[:wday] - today.wday)).new_start(start) if kind == :wday
 
-      # If "current" time falls near a year boundary, with a year-ambiguous str, we need to explicitly handle it
-      cwday = d[:cwday] && (now + (d[:cwday] - now.wday))
-      wday = d[:wday] && (now + (d[:wday] - now.wday))
+      # Ruby takes the leading parts that are missing from the real date, so supply them from the mocked one
+      leading = {
+        :ordinal    => [:year],
+        :civil      => [:year, :mon],
+        :commercial => [:cwyear, :cweek],
+        :wnum0      => [:year],
+        :wnum1      => [:year]
+      }.fetch(kind, []).take_while { |part| date_hash[part].nil? }
+      return strptime_without_mock_date(str, fmt, start) if leading.empty?
 
-      year = d[:year] || d[:cwyear] || (cwday || wday || now).year
-      mon = d[:mon] || now.mon
-      if d.keys == [:year]
-        Date.new(year, 1, 1, start)
-      elsif d[:mday]
-        Date.new(year, mon, d[:mday], start)
-      elsif d[:yday]
-        Date.new(year, 1, 1, start).next_day(d[:yday] - 1)
-      elsif d[:cweek] && !d[:year] && !d[:wnum0] && !d[:wnum1]
-        # ISO 8601 week date (%G/%V): weeks start on Monday and week 1 contains January 4th
-        cwyear = d[:cwyear] || now.cwyear
-        cwday = d[:cwday] || (d[:wday] && (d[:wday].zero? ? 7 : d[:wday])) || 1
-        Date.commercial(cwyear, d[:cweek], cwday, start)
-      elsif d[:cwyear] || d[:cweek] || d[:wnum0] || d[:wnum1] || d[:wday] || d[:cwday]
-        # When only a day (wday/cwday) is present, derive the week from the resolved date; otherwise fall back to now's week
-        week = d[:cweek] || d[:wnum1] || d[:wnum0] || (cwday || wday || now).strftime('%W').to_i
-        if d[:wnum0] #Week of year where week starts on sunday
-          if d[:cwday] #monday based day of week
-            Date.strptime_without_mock_date("#{year} #{week} #{d[:cwday]}", '%Y %U %u', start)
-          else
-            Date.strptime_without_mock_date("#{year} #{week} #{d[:wday] || 0}", '%Y %U %w', start)
-          end
-        else #Week of year where week starts on monday
-          if d[:wday] #sunday based day of week
-            Date.strptime_without_mock_date("#{year} #{week} #{d[:wday]}", '%Y %W %w', start)
-          else
-            Date.strptime_without_mock_date("#{year} #{week} #{d[:cwday] || 1}", '%Y %W %u', start)
-          end
-        end
-      elsif d[:seconds]
-        Time.at(d[:seconds]).to_date
-      else
-        Date.new(year, mon, 1, start)
-      end
+      leading.each { |part| date_hash[part] = today.public_send(part) }
+      directives = {
+        :year => '%Y', :mon => '%m', :mday => '%d', :yday => '%j', :cwyear => '%G', :cweek => '%V',
+        :cwday => '%u', :wday => '%w', :wnum0 => '%U', :wnum1 => '%W'
+      }.select { |part, _| date_hash[part] }
+      strptime_without_mock_date(date_hash.values_at(*directives.keys).join(' '), directives.values.join(' '), start)
     end
 
     alias_method :strptime, :strptime_with_mock_date
@@ -131,6 +110,31 @@ class Date #:nodoc:
       result = today - today.wday
       result += 1 until wday == result.wday
       result
+    end
+
+    private
+
+    # The way Ruby completes a partial date: the first of these with the most parts present.
+    # Returns nil when Ruby does not use the current date.
+    def strptime_kind(date_hash)
+      return if date_hash[:leftover] || date_hash[:seconds]
+
+      time = [:hour, :min, :sec]
+      kinds = [
+        [nil,         time],
+        [:ordinal,    [:year, :yday, *time]],
+        [:civil,      [:year, :mon, :mday, *time]],
+        [:commercial, [:cwyear, :cweek, :cwday, *time]],
+        [:wday,       [:wday, *time]],
+        [:wnum0,      [:year, :wnum0, :wday, *time]],
+        [:wnum1,      [:year, :wnum1, :wday, *time]],
+        [nil,         [:cwyear, :cweek, :wday, *time]],
+        [nil,         [:year, :wnum0, :cwday, *time]],
+        [nil,         [:year, :wnum1, :cwday, *time]]
+      ]
+      counts = kinds.map { |_, parts| parts.count { |part| date_hash[part] } }
+      kind, parts = kinds[counts.index(counts.max)]
+      kind if counts.max < parts.size
     end
   end
 end

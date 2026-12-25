@@ -6,6 +6,12 @@ class TestTimecop < Minitest::Test
     Timecop.return
   end
 
+  def test_date_strptime_matches_ruby_when_time_is_not_mocked
+    [['17 2021', '%d %Y'], ['Monday June 2024', '%A %B %Y'], ['2022', '%G'], ['14', '%d']].each do |str, fmt|
+      assert_equal Date.strptime_without_mock_date(str, fmt), Date.strptime(str, fmt), fmt
+    end
+  end
+
   def test_freeze_changes_and_resets_time
     outer_freeze_time = Time.local(2001, 01, 01)
     inner_freeze_block = Time.local(2002, 02, 02)
