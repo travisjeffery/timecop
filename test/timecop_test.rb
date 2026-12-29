@@ -519,6 +519,28 @@ class TestTimecop < Minitest::Test
       "expected to return to #{baseline}, but returned to #{time_now}"
   end
 
+  def test_return_to_baseline_uses_the_latest_baseline
+    Timecop.baseline = Time.local(1990, 1, 1)
+    latest = Time.local(2000, 1, 1)
+    Timecop.baseline = latest
+    Timecop.freeze(Time.local(2010, 1, 1))
+
+    assert_times_effectively_equal latest, Timecop.return_to_baseline
+  end
+
+  def test_setting_a_baseline_inside_a_block_does_not_replace_the_outer_baseline
+    outer = Time.local(1990, 1, 1)
+    inner = Time.local(2000, 1, 1)
+    Timecop.baseline = outer
+    Timecop.freeze do
+      Timecop.baseline = inner
+      assert_times_effectively_equal inner, Timecop.return_to_baseline
+    end
+
+    assert_equal outer, Timecop.baseline
+    assert_times_effectively_equal outer, Timecop.return_to_baseline
+  end
+
   def test_return_eliminates_baseline
     time_before_travel = Time.now
     Timecop.baseline = Time.local(1937, 9, 9, 9, 9, 9)
