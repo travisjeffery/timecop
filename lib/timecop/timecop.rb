@@ -158,8 +158,8 @@ class Timecop
   end
 
   def baseline=(b)
+    set_stack [TimeStackItem.new(:travel, b)]
     set_baseline(b)
-    stack << TimeStackItem.new(:travel, b)
   end
 
   def baseline
@@ -219,11 +219,13 @@ class Timecop
     stack << stack_item
 
     if block_given?
+      baseline_backup = baseline
       safe_backup = @safe
       @safe = true
       begin
         yield stack_item.time
       ensure
+        set_baseline baseline_backup
         stack.replace stack_backup
         @safe = safe_backup
       end
