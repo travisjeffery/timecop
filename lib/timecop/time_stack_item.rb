@@ -12,6 +12,7 @@ class Timecop
       @monotonic      = parse_monotonic_time(*args)
       @time           = parse_time(*args)
       @time_was       = Time.now_without_mock_time
+      @monotonic_was  = current_monotonic unless scaling_factor.nil?
       @travel_offset  = compute_travel_offset
     end
 
@@ -61,7 +62,7 @@ class Timecop
       elsif scaling_factor.nil?
         current_monotonic + (travel_offset * (10 ** 9)).round
       else
-        (@monotonic + (current_monotonic - @monotonic) * scaling_factor).to_i
+        (@monotonic + (current_monotonic - @monotonic_was) * scaling_factor).to_i
       end
     end
 
