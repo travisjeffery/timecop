@@ -144,6 +144,17 @@ class TestTimecopWithProcessClock < Minitest::Test
     end
   end
 
+  def test_process_clock_gettime_monotonic_scale_with_offset
+    clock = [Process::CLOCK_MONOTONIC, :nanosecond]
+    Process.stubs(:clock_gettime_without_mock).with(*clock).returns(100_000_000_000)
+
+    Timecop.scale(4, 60) do
+      assert_equal 160, monotonic
+      Process.stubs(:clock_gettime_without_mock).with(*clock).returns(102_000_000_000)
+      assert_equal 168, monotonic
+    end
+  end
+
   INTEGER_UNITS = [:nanosecond, :microsecond, :millisecond, :second]
   FLOAT_UNITS   = [:float_microsecond, :float_millisecond, :float_second]
 
